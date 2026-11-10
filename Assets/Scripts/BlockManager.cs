@@ -2,45 +2,36 @@ using UnityEngine;
 using System.Collections.Generic;
 
 [System.Serializable]
-public struct BlockPrefab
+public struct BlockDefinition
 {
     public string blockName;
-    public GameObject prefab;
+    public Material material;
 }
 
 public class BlockManager : MonoBehaviour
 {
-    public float skala = 1f;
-    public List<BlockPrefab> dostepneBloki;
-    private Dictionary<string, GameObject> blockMap = new Dictionary<string, GameObject>();
+    public const byte Empty = 0; 
 
-    private void Awake()
+    public float scale = 1f; 
+    public List<BlockDefinition> allBlocks; 
+
+    public byte Id(string blockName)
     {
-        foreach (var block in dostepneBloki)
+        for (int i = 0; i < allBlocks.Count; i++)
         {
-            if (!blockMap.ContainsKey(block.blockName))
-            {
-                blockMap.Add(block.blockName, block.prefab);
-            }
-            else
-            {
-                Debug.LogWarning($"Duplikat {block.blockName}");
-            }
+            if (allBlocks[i].blockName == blockName)
+                return (byte)(i + 1);
         }
+
+        Debug.LogError($"Niepoprawna nazwa bloku: {blockName}");
+        return Empty;
     }
 
-    public GameObject PostawBlok(string blockType, Vector3Int pozycja, Transform rodzic)
+    public Material[] GetMaterials() 
     {
-        if (!blockMap.TryGetValue(blockType, out GameObject prefabDoPostawienia))
-        {
-            Debug.LogError($"Niepoprawna nazwa bloku: {blockType}");
-            return null;
-        }
-
-        Vector3 pozycjaSwiata = (Vector3)pozycja * skala;
-        GameObject nowy = Instantiate(prefabDoPostawienia, rodzic);
-        nowy.transform.localPosition = pozycjaSwiata;
-        nowy.transform.localScale = Vector3.one * skala;
-        return nowy;
+        Material[] materials = new Material[allBlocks.Count];
+        for (int i = 0; i < materials.Length; i++)
+            materials[i] = allBlocks[i].material;
+        return materials;
     }
 }

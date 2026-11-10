@@ -4,108 +4,79 @@ public class Noise : MonoBehaviour
 {
     public BlockManager blockManager;
 
-    [Header("Pole")]
-    [Min(1)] public int rozmiar = 16;
-    [Min(1)] public int maksWysokosc = 8;
+    [Header("Teren")]
+    [Min(1)] public int maxHeight = 48; 
 
     [Header("Szum")]
     public int seed = 0;
-    [Min(0.0001f)] public float skalaSzumu = 20f;
-    [Range(1, 8)] public int oktawy = 4;
-    [Range(0f, 1f)] public float persystencja = 0.5f;
-    [Min(1f)] public float lakunarnosc = 2f;
-    public Vector2 przesuniecie;
+    [Min(0.0001f)] public float noiseScale = 60f; 
+    [Range(1, 8)] public int octaves = 4; 
+    [Range(0f, 1f)] public float persistence = 0.5f; // persystencja
+    [Min(1f)] public float lacunarity = 2f; // lakunarnosc
+    public Vector2 offset; 
 
     [Header("Odświeżanie")]
-    public bool autoOdswiezanie = true;
+    public bool autoRefresh = true; 
 
-    private bool doOdswiezenia;
-    private float ostatniaSkala;
-    
-    private Vector2[] przesunieciaOktaw;
+    public bool Changed { get; set; }
 
-    void Start()
-    {
-        Generuj();
-    }
+    private Vector2[] octaveOffsets; 
+    private byte stoneId;
+    private byte grassId; 
 
     void OnValidate()
     {
-        if (autoOdswiezanie && Application.isPlaying)
-            doOdswiezenia = true;
+        if (autoRefresh && Application.isPlaying)
+            Changed = true;
     }
 
-    void Update()
+    public void Prepare() 
     {
-        if (autoOdswiezanie && blockManager.skala != ostatniaSkala)
-            doOdswiezenia = true;
+        stoneId = blockManager.Id("Stone");
+        grassId = blockManager.Id("Grass");
 
-        if (doOdswiezenia)
-        {
-            doOdswiezenia = false;
-            Generuj();
-        }
-    }
-
-    public float Szum(float x, float z)
-    {
-        float amplituda = 1f;
-        float czestotliwosc = 1f;
-        float suma = 0f;
-        float maksSuma = 0f;
-
-        for (int i = 0; i < oktawy; i++)
-        {
-            float px = x / skalaSzumu * czestotliwosc + przesunieciaOktaw[i].x;
-            float pz = z / skalaSzumu * czestotliwosc + przesunieciaOktaw[i].y;
-
-            suma += Mathf.PerlinNoise(px, pz) * amplituda;
-            maksSuma += amplituda;
-
-            amplituda *= persystencja;
-            czestotliwosc *= lakunarnosc;
-        }
-
-        return suma / maksSuma;
-    }
-
-    public void Generuj()
-    {
         System.Random prng = new System.Random(seed);
-        przesunieciaOktaw = new Vector2[oktawy];
-        
-        for (int i = 0; i < oktawy; i++)
-        {
-            float ox = prng.Next(-100000, 100000) + przesuniecie.x;
-            float oz = prng.Next(-100000, 100000) + przesuniecie.y;
-            przesunieciaOktaw[i] = new Vector2(ox, oz);
-        }
+        octaveOffsets = new Vector2[octaves];
 
-        Wyczysc();
-        ostatniaSkala = blockManager.skala;
-
-        for (int x = 0; x < rozmiar; x++)
+        for (int i = 0; i < octaves; i++)
         {
-            for (int z = 0; z < rozmiar; z++)
-            {
-                int wysokosc = Mathf.Max(1, Mathf.RoundToInt(Szum(x, z) * maksWysokosc));
-                
-                for (int y = 0; y < wysokosc; y++)
-                {
-                    string blockType = (y == wysokosc - 1) ? "Grass" : "Stone";
-                    blockManager.PostawBlok(blockType, new Vector3Int(x, y, z), transform);
-                }
-            }
+            float ox = 1000f + (float)prng.NextDouble() * 9000f + offset.x;
+            float oz = 1000f + (float)prng.NextDouble() * 9000f + offset.y;
+            octaveOffsets[i] = new Vector2(ox, oz);
         }
     }
 
-    public void Wyczysc()
+    public float Sample(float x, float z) 
     {
-        for (int i = transform.childCount - 1; i >= 0; i--)
+        float amplitude = 1f; 
+        float frequency = 1f; // czestotliwosc
+        float sum = 0f;
+        float maxSum = 0f; 
+
+        for (int i = 0; i < octaves; i++)
         {
-            GameObject b = transform.GetChild(i).gameObject;
-            if (Application.isPlaying) Destroy(b);
-            else DestroyImmediate(b);
+            float px = x / noiseScale * frequency + octaveOffsets[i].x;
+            float pz = z / noiseScale * frequency + octaveOffsets[i].y;
+
+            sum += Mathf.PerlinNoise(px, pz) * amplitude;
+            maxSum += amplitude;
+
+            amplitude *= persistence;
+            frequency *= lacunarity;
         }
+
+        return Mathf.Clamp01(sum / maxSum);
+    }
+
+    public int Height(int x, int z) 
+    {
+        return Mathf.Clamp(Mathf.RoundToInt(Sample(x, z) * maxHeight), 1, maxHeight);
+    }
+
+    public byte BlockAtHeight(int y, int columnHeight) 
+    {
+        if (y < 0 || y >= columnHeight)
+            return BlockManager.Empty;
+        return y == columnHeight - 1 ? grassId : stoneId;
     }
 }
