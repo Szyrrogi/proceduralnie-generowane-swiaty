@@ -6,6 +6,7 @@ public struct BlockDefinition
 {
     public string blockName;
     public Material material;
+    public bool transparent; 
 }
 
 public class BlockManager : MonoBehaviour
@@ -33,5 +34,14 @@ public class BlockManager : MonoBehaviour
         for (int i = 0; i < materials.Length; i++)
             materials[i] = allBlocks[i].material;
         return materials;
+    }
+
+    public bool[] GetTransparency()
+    {
+        bool[] transparent = new bool[allBlocks.Count + 1];
+        transparent[Empty] = true;
+        for (int i = 0; i < allBlocks.Count; i++)
+            transparent[i + 1] = allBlocks[i].transparent;
+        return transparent;
     }
 }

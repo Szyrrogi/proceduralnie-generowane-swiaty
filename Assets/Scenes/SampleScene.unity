@@ -337,6 +337,8 @@ GameObject:
   - component: {fileID: 1200000003}
   - component: {fileID: 1200000004}
   - component: {fileID: 1200000005}
+  - component: {fileID: 1200000006}
+  - component: {fileID: 1200000007}
   m_Layer: 0
   m_Name: Swiat
   m_TagString: Untagged
@@ -375,8 +377,16 @@ MonoBehaviour:
   allBlocks:
   - blockName: Grass
     material: {fileID: 2100000, guid: fca667a1cf57481583dc080017068aba, type: 2}
+    transparent: 0
   - blockName: Stone
     material: {fileID: 2100000, guid: 357d792fc0cf42a48ca2d85488f10ecf, type: 2}
+    transparent: 0
+  - blockName: Wood
+    material: {fileID: 2100000, guid: 6a268094e096426889cbdffe42361955, type: 2}
+    transparent: 0
+  - blockName: Leaves
+    material: {fileID: 2100000, guid: 42eb284d5c5d46548eb2a28800775a72, type: 2}
+    transparent: 1
 --- !u!114 &1200000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -412,6 +422,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   blockManager: {fileID: 1200000003}
   noise: {fileID: 1200000004}
+  caves: {fileID: 1200000006}
+  trees: {fileID: 1200000007}
   targetCamera: {fileID: 963194227}
   viewDistance: 8
   nearDistance: 2
@@ -423,6 +435,57 @@ MonoBehaviour:
   blocks: 0
   visibleFaces: 0
   facesWithoutCulling: 0
+--- !u!114 &1200000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1200000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75e65d3f51cc4194be9638df9e0e4452, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  noise: {fileID: 1200000004}
+  worms: 0
+  cellular: 0
+  guided: 1
+  layout: 0
+  stripeWidth: 64
+  wormChance: 0.15
+  wormLength: 120
+  wormRadius: 2.5
+  wormTurn: 0.5
+  wormPitch: 0.3
+  wormStartY: {x: 6, y: 24}
+  cellularAirChance: 0.34
+  cellularSteps: 5
+  rockStays: 15
+  airFills: 16
+  minDepth: 3
+  guideRadius: 6
+  guidedAirChance: 0.6
+  guidedRockNeighbors: 14
+  wormsMs: 0
+  cellularMs: 0
+  guidedMs: 0
+--- !u!114 &1200000007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1200000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea5953d73e2a455ca75aec008025bacc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  noise: {fileID: 1200000004}
+  treeChance: 0.01
+  minTrunk: 4
+  maxTrunk: 6
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -7,7 +7,9 @@ public class World : MonoBehaviour
 {
     public BlockManager blockManager;
     public Noise noise;
-    public Camera targetCamera; 
+    public Caves caves;
+    public Trees trees; // może być puste - wtedy świat bez drzew
+    public Camera targetCamera;
 
     [Min(1)] public int viewDistance = 8; 
     [Min(0)] public int nearDistance = 2; 
@@ -27,7 +29,8 @@ public class World : MonoBehaviour
     private readonly List<Vector3Int> toRemove = new List<Vector3Int>(); 
     private readonly Plane[] frustumPlanes = new Plane[6]; 
     private readonly Stopwatch stopwatch = new Stopwatch(); 
-    private Material[] materials; 
+    private Material[] materials;
+    private bool[] transparent;
 
     void Start()
     {
@@ -35,16 +38,31 @@ public class World : MonoBehaviour
             targetCamera = Camera.main;
 
         materials = blockManager.GetMaterials();
+        transparent = blockManager.GetTransparency();
+        Prepare();
+    }
+
+    private void Prepare()
+    {
         noise.Prepare();
         noise.Changed = false;
+        if (caves != null)
+        {
+            caves.Prepare();
+            caves.Changed = false;
+        }
+        if (trees != null)
+        {
+            trees.Prepare();
+            trees.Changed = false;
+        }
     }
 
     void Update()
     {
-        if (noise.Changed)
+        if (noise.Changed || (caves != null && caves.Changed) || (trees != null && trees.Changed))
         {
-            noise.Changed = false;
-            noise.Prepare();
+            Prepare();
             RemoveAll();
         }
 
@@ -77,7 +95,8 @@ public class World : MonoBehaviour
     {
         GeometryUtility.CalculateFrustumPlanes(targetCamera, frustumPlanes);
 
-        int layers = Mathf.CeilToInt((float)noise.maxHeight / Chunk.Size);
+        int top = noise.maxHeight + (trees != null ? trees.ExtraHeight : 0);
+        int layers = Mathf.CeilToInt((float)top / Chunk.Size);
         int cx = Mathf.FloorToInt(cameraInChunks.x);
         int cz = Mathf.FloorToInt(cameraInChunks.z);
 
@@ -110,7 +129,7 @@ public class World : MonoBehaviour
         stopwatch.Restart();
         foreach (var (position, _) in queue)
         {
-            Chunk chunk = new Chunk(position, noise, transform, materials);
+            Chunk chunk = new Chunk(position, noise, caves, trees, transform, materials, transparent);
             chunks.Add(position, chunk);
             UpdateStats(chunk, 1);
 

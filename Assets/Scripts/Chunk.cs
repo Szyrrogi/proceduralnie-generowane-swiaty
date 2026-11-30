@@ -30,14 +30,18 @@ public class Chunk
     public int FaceCount { get; private set; } 
 
     private readonly Noise noise;
-    private readonly int[,] heights; 
+    private readonly int[,] heights;
+    private readonly bool[] caveMask;
+    private readonly byte[] treeBlocks; 
+    private readonly bool[] transparent; 
     private GameObject chunkObject;
     private Mesh mesh;
 
-    public Chunk(Vector3Int position, Noise noise, Transform parent, Material[] materials) 
+    public Chunk(Vector3Int position, Noise noise, Caves caves, Trees trees, Transform parent, Material[] materials, bool[] transparent)
     {
         this.position = position;
         this.noise = noise;
+        this.transparent = transparent;
 
         Vector3Int origin = position * Size;
         heights = new int[Size + 2, Size + 2];
@@ -47,6 +51,9 @@ public class Chunk
                 heights[x + 1, z + 1] = noise.Height(origin.x + x, origin.z + z);
         }
 
+        caveMask = caves != null ? caves.BuildMask(position) : null;
+        treeBlocks = trees != null ? trees.BuildOverlay(position) : null;
+
         data = new Octree(Size, BlockFromTerrain);
         BuildMesh(parent, materials);
     }
@@ -54,7 +61,15 @@ public class Chunk
 
     private byte BlockFromTerrain(int x, int y, int z) 
     {
-        return noise.BlockAtHeight(position.y * Size + y, heights[x + 1, z + 1]);
+        int i = Caves.MaskIndex(x + 1, y + 1, z + 1);
+
+        byte block = caveMask != null && caveMask[i]
+            ? BlockManager.Empty
+            : noise.BlockAtHeight(position.y * Size + y, heights[x + 1, z + 1]);
+
+        if (block == BlockManager.Empty && treeBlocks != null)
+            block = treeBlocks[i];
+        return block;
     }
 
     private byte GetBlock(int x, int y, int z) 
@@ -78,7 +93,7 @@ public class Chunk
                 return;
 
             BlockCount += r * r * r;
-            AddLeafFaces(new Vector3Int(x, y, z), r, triangles[block - 1]);
+            AddLeafFaces(new Vector3Int(x, y, z), r, block, triangles[block - 1]);
         });
 
         if (FaceCount == 0)
@@ -98,7 +113,13 @@ public class Chunk
         chunkObject.GetComponent<MeshRenderer>().sharedMaterials = materials;
     }
 
-    private void AddLeafFaces(Vector3Int origin, int r, List<int> triangles)
+
+    private bool FaceVisible(byte block, byte neighbor)
+    {
+        return neighbor == BlockManager.Empty || (transparent[neighbor] && neighbor != block);
+    }
+
+    private void AddLeafFaces(Vector3Int origin, int r, byte block, List<int> triangles)
     {
         for (int direction = 0; direction < 6; direction++)  
         {
@@ -119,7 +140,7 @@ public class Chunk
                     current[axisB] += b;
 
                     Vector3Int neighbor = current + Directions[direction]; 
-                    if (GetBlock(neighbor.x, neighbor.y, neighbor.z) == BlockManager.Empty)
+                    if (FaceVisible(block, GetBlock(neighbor.x, neighbor.y, neighbor.z)))
                         AddFace(current, direction, triangles);
                 }
             }
