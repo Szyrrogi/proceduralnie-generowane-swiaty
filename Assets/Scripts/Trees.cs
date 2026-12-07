@@ -5,7 +5,7 @@ public class Trees : MonoBehaviour
 {
     public Noise noise;
 
-    [Tooltip("Szansa, że w danej kolumnie (x, z) rośnie drzewo.")]
+    [Tooltip("Szansa, że w danej kolumnie (x, z) rośnie drzewo. Używana tylko bez biomów - z biomami każdy biom ma własną.")]
     [Range(0f, 0.1f)] public float treeChance = 0.01f;
     [Min(1)] public int minTrunk = 4;
     [Min(1)] public int maxTrunk = 6;
@@ -43,16 +43,29 @@ public class Trees : MonoBehaviour
             return null; 
 
         byte[] overlay = null;
+        Biomes biomes = noise.biomes;
+        float maxChance = biomes != null ? biomes.MaxTreeChance : treeChance;
 
         for (int pass = 0; pass < 2; pass++)
         {
             for (int wx = origin.x - CrownRadius; wx < origin.x + size + CrownRadius; wx++)
                 for (int wz = origin.z - CrownRadius; wz < origin.z + size + CrownRadius; wz++)
                 {
-                    if (WorldHash.Random01(wx, 0, wz, seed, Salt) >= treeChance)
+                    float roll = WorldHash.Random01(wx, 0, wz, seed, Salt);
+                    if (roll >= maxChance)
                         continue;
 
-                    int ground = noise.Height(wx, wz); 
+                    int ground;
+                    if (biomes != null)
+                    {
+                        ground = biomes.ColumnAt(wx, wz, out byte biome);
+                        if (roll >= biomes.TreeChance(biome))
+                            continue; 
+                    }
+                    else
+                    {
+                        ground = noise.Height(wx, wz);
+                    }
                     int low = Mathf.Min(minTrunk, maxTrunk), high = Mathf.Max(minTrunk, maxTrunk);
                     int trunk = low + (int)(WorldHash.Random01(wx, 1, wz, seed, Salt) * (high - low + 1));
                     int top = ground + trunk - 1; 

@@ -30,7 +30,10 @@ public class Chunk
     public int FaceCount { get; private set; } 
 
     private readonly Noise noise;
-    private readonly int[,] heights;
+    private const int Columns = Size + 2; // kolumny chunku + 1 kolumna marginesu z każdej strony
+    private readonly Biomes biomes;
+    private readonly int[] heights; // [Columns × Columns] wysokość terenu
+    private readonly byte[] biomeIds; // [Columns × Columns] ID biomu; null = brak biomów
     private readonly bool[] caveMask;
     private readonly byte[] treeBlocks; 
     private readonly bool[] transparent; 
@@ -44,11 +47,18 @@ public class Chunk
         this.transparent = transparent;
 
         Vector3Int origin = position * Size;
-        heights = new int[Size + 2, Size + 2];
-        for (int x = -1; x <= Size; x++)
+        biomes = noise.biomes;
+        heights = new int[Columns * Columns];
+        if (biomes != null)
         {
-            for (int z = -1; z <= Size; z++)
-                heights[x + 1, z + 1] = noise.Height(origin.x + x, origin.z + z);
+            biomeIds = new byte[Columns * Columns];
+            biomes.FillColumns(origin.x - 1, origin.z - 1, Columns, heights, biomeIds);
+        }
+        else
+        {
+            for (int z = 0; z < Columns; z++)
+                for (int x = 0; x < Columns; x++)
+                    heights[x + Columns * z] = noise.Height(origin.x + x - 1, origin.z + z - 1);
         }
 
         caveMask = caves != null ? caves.BuildMask(position) : null;
@@ -62,10 +72,19 @@ public class Chunk
     private byte BlockFromTerrain(int x, int y, int z) 
     {
         int i = Caves.MaskIndex(x + 1, y + 1, z + 1);
+        int column = (x + 1) + Columns * (z + 1);
+        int worldY = position.y * Size + y;
+        int height = heights[column];
 
-        byte block = caveMask != null && caveMask[i]
-            ? BlockManager.Empty
-            : noise.BlockAtHeight(position.y * Size + y, heights[x + 1, z + 1]);
+        byte block = biomes != null
+            ? biomes.BlockAt(worldY, height, biomeIds[column])
+            : noise.BlockAtHeight(worldY, height);
+
+        // Jaskinia drąży tylko grunt pod lądem. Pod morzem i plażą nie, bo zrobiłaby dziurę
+        // w dnie, a woda u nas nie płynie i nie wypełniłaby jej.
+        bool cavesHere = biomes == null || biomes.AllowsCaves(biomeIds[column]);
+        if (caveMask != null && caveMask[i] && worldY < height && cavesHere)
+            block = BlockManager.Empty;
 
         if (block == BlockManager.Empty && treeBlocks != null)
             block = treeBlocks[i];

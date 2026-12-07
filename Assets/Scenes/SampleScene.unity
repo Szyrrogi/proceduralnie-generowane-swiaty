@@ -339,6 +339,7 @@ GameObject:
   - component: {fileID: 1200000005}
   - component: {fileID: 1200000006}
   - component: {fileID: 1200000007}
+  - component: {fileID: 1200000008}
   m_Layer: 0
   m_Name: Swiat
   m_TagString: Untagged
@@ -387,6 +388,12 @@ MonoBehaviour:
   - blockName: Leaves
     material: {fileID: 2100000, guid: 42eb284d5c5d46548eb2a28800775a72, type: 2}
     transparent: 1
+  - blockName: Sand
+    material: {fileID: 2100000, guid: fe03e8bec3e04ee298aa7ab293282f8c, type: 2}
+    transparent: 0
+  - blockName: Water
+    material: {fileID: 2100000, guid: ccbbd5bd809443188a58bbe99deacc72, type: 2}
+    transparent: 1
 --- !u!114 &1200000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -400,10 +407,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   blockManager: {fileID: 1200000003}
+  biomes: {fileID: 1200000008}
   maxHeight: 48
   seed: 0
   noiseScale: 60
-  octaves: 1
+  octaves: 3
   persistence: 0.5
   lacunarity: 2
   offset: {x: 0, y: 0}
@@ -486,6 +494,83 @@ MonoBehaviour:
   treeChance: 0.01
   minTrunk: 4
   maxTrunk: 6
+--- !u!114 &1200000008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1200000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fd4f099b268489cbee86cec09d0ef5e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  noise: {fileID: 1200000004}
+  seaLevel: 20
+  waterBlock: Water
+  beachMinWidth: 3
+  beachMaxWidth: 5
+  beachMaxRise: 3
+  continentScale: 400
+  continentHeight: 18
+  landAmount: 0.1
+  climateScale: 250
+  climateContrast: 2.5
+  blendWidth: 0.12
+  sea:
+    name: Morze
+    mapColor: {r: 0.16, g: 0.36, b: 0.78, a: 1}
+    temperature: 0.5
+    humidity: 0.5
+    topBlock: Sand
+    fillerBlock: Sand
+    fillerDepth: 1
+    treeChance: 0
+    heightOffset: 0
+    heightAmplitude: 4
+  beach:
+    name: "Pla\u017Ca"
+    mapColor: {r: 0.93, g: 0.86, b: 0.55, a: 1}
+    temperature: 0.5
+    humidity: 0.5
+    topBlock: Sand
+    fillerBlock: Sand
+    fillerDepth: 2
+    treeChance: 0
+    heightOffset: 0
+    heightAmplitude: 4
+  land:
+  - name: "\u0141\u0105ka"
+    mapColor: {r: 0.55, g: 0.8, b: 0.35, a: 1}
+    temperature: 0.5
+    humidity: 0.45
+    topBlock: Grass
+    fillerBlock: Stone
+    fillerDepth: 0
+    treeChance: 0.005
+    heightOffset: 1
+    heightAmplitude: 5
+  - name: "G\u0119sty las"
+    mapColor: {r: 0.13, g: 0.45, b: 0.18, a: 1}
+    temperature: 0.4
+    humidity: 0.8
+    topBlock: Grass
+    fillerBlock: Stone
+    fillerDepth: 0
+    treeChance: 0.06
+    heightOffset: 3
+    heightAmplitude: 8
+  - name: Pustynia
+    mapColor: {r: 0.86, g: 0.72, b: 0.35, a: 1}
+    temperature: 0.95
+    humidity: 0.15
+    topBlock: Sand
+    fillerBlock: Sand
+    fillerDepth: 3
+    treeChance: 0
+    heightOffset: 2
+    heightAmplitude: 3
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -8,7 +8,7 @@ public class World : MonoBehaviour
     public BlockManager blockManager;
     public Noise noise;
     public Caves caves;
-    public Trees trees; // może być puste - wtedy świat bez drzew
+    public Trees trees; 
     public Camera targetCamera;
 
     [Min(1)] public int viewDistance = 8; 
